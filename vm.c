@@ -49,5 +49,15 @@ void step(struct Machine* m, const uint16_t* program){
 		case 8: write_crossing(m, (int16_t)x < (int16_t)value); break;         /* lt  */
 		case 9: m->next_instruction += number; break;			       /* jmp */
 		case 10: if (x) m->next_instruction += number; break;		       /* jnz */
+		case 11:							       /* call */
+			turn(m, RINGB, 1);
+			write_crossing(m, m->next_instruction);
+			m->next_instruction += number;
+			break;
+		case 12:							       /* ret */
+			m->next_instruction = x;
+			turn(m, RINGB, -1);
+			break;
+
 	}
 }

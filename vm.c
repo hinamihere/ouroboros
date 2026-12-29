@@ -1,8 +1,12 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <assert.h>
 
 #define RINGS 2
 #define CELLS 16
+
+#define RINGA 0
+#define RINGB 1
 
 
 struct Ring {
@@ -21,9 +25,22 @@ uint16_t read_cell(struct Ring* ring ,uint8_t distance){
 	return ring->cells[(ring->crossing_cell_pos + distance) & (CELLS - 1)];
 }
 
+uint16_t write_crossing(struct Machine* machine, uint16_t value){
+	machine->rings[RINGA].cells[machine->rings[RINGA].crossing_cell_pos] = value;
+	machine->rings[RINGB].cells[machine->rings[RINGB].crossing_cell_pos] = value;
+	return value;
+}
+
 int main(){
+	uint16_t return_code = 0;
 	struct Machine m = {0};
-	uint16_t value = read_cell(&m.rings[0],0);
-	printf("%d", value);
+	return_code = read_cell(&m.rings[0],0);
+	printf("%d\n", return_code);
+	printf("writing crossing value to 10\n");
+	return_code = write_crossing(&m, 10);
+	printf("%d\n", return_code);
+	return_code = read_cell(&m.rings[0], 0);
+	printf("%d\n", return_code);
+	assert(read_cell(&m.rings[RINGA],0) == read_cell(&m.rings[RINGB],0));	
 	return 0;
 }

@@ -16,6 +16,10 @@ int main(int argc, char **argv)
 
         nob_cmd_append(&cmd, "./build/test");
         if (!nob_cmd_run(&cmd)) return 1;
+	
+	nob_cmd_append(&cmd, "cc", "-std=gnu89", "-Wall", "-Wextra", "-g");
+	nob_cmd_append(&cmd, "-o", "build/ouroboros", "vm.c", "main.c");
+	if (!nob_cmd_run(&cmd)) return 1;
 
         return 0;
 }

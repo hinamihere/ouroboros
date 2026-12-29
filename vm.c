@@ -4,6 +4,7 @@
 
 //TODO:fix step, currently it could run a code like 0x0601 that would try to turn ring 6 but there is no such thing 
 
+
 uint16_t read_cell(struct Ring* ring, uint8_t distance){
 	return ring->cells[(ring->crossing_cell_pos + distance) & (CELLS - 1)];
 }
@@ -23,7 +24,7 @@ void turn(struct Machine* machine, int ring, int steps){
 	assert(read_cell(&machine->rings[RINGA], 0) == read_cell(&machine->rings[RINGB], 0));
 }
 
-void step(struct Machine* m, const uint16_t* program){
+int step(struct Machine* m, const uint16_t* program){
 	uint16_t word = program[m->next_instruction++];
 
 	int opcode   = word >> 12;
@@ -31,7 +32,7 @@ void step(struct Machine* m, const uint16_t* program){
 	int distance = word & 15;
 	uint16_t x   = read_cell(&m->rings[RINGA], 0);
 	uint16_t value = read_cell(&m->rings[ring & 1], distance);
-	
+
 	int number = word & 0xfff;
 	if (number > 2047){
 		number -= 4096;
@@ -50,14 +51,23 @@ void step(struct Machine* m, const uint16_t* program){
 		case 9: m->next_instruction += number; break;			       /* jmp */
 		case 10: if (x) m->next_instruction += number; break;		       /* jnz */
 		case 11:							       /* call */
-			turn(m, RINGB, 1);
-			write_crossing(m, m->next_instruction);
-			m->next_instruction += number;
-			break;
+				 turn(m, RINGB, 1);
+				 write_crossing(m, m->next_instruction);
+				 m->next_instruction += number;
+				 break;
 		case 12:							       /* ret */
-			m->next_instruction = x;
-			turn(m, RINGB, -1);
-			break;
+				 m->next_instruction = x;
+				 turn(m, RINGB, -1);
+				 break;
+		case 13: turn(m, RINGB, 1); return SENT;        /* send */
+		case 14: return WAITING;                        /* wait */
+		default: return STOP;                           /* not an instruction yet */
 
 	}
+	return OK;
+}
+
+void receive(struct Machine* m, uint16_t message){
+        turn(m, RINGA, 1);
+        write_crossing(m, message);
 }

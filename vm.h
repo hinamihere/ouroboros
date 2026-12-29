@@ -18,10 +18,12 @@ struct Machine {
         uint16_t next_instruction;
 };
 
+enum { STOP, OK, SENT, WAITING };
+
 uint16_t read_cell(struct Ring* ring, uint8_t distance);
 uint16_t write_crossing(struct Machine* machine, uint16_t value);
 void turn(struct Machine* machine, int ring, int steps);
-void step(struct Machine* machine, const uint16_t* program);
-
+int step(struct Machine* machine, const uint16_t* program);
+void receive(struct Machine* m, uint16_t message);
 
 #endif 

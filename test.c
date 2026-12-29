@@ -4,6 +4,7 @@
 
 void test_step(void);
 void test_maths(void);
+void test_call(void);
 
 int main(void){
 	struct Machine m = {0};
@@ -17,6 +18,7 @@ int main(void){
 
 	test_step();
 	test_maths();
+	test_call();
 	printf("all ok\n");
 	return 0;
 }
@@ -65,4 +67,32 @@ void test_maths(void){
 	assert(calc(8, 65535, 1) == 1);         /* lt: -1 < 1, the int16_t one */
 
 	printf("maths: ok\n");
+}
+
+void test_call(void){
+        static const uint16_t program[] = {
+                0x1015,         /*  0  lit 21                    */
+                0xb001,         /*  1  call double (+1)          */
+                0x0000,         /*  2  we come back here         */
+
+                0x0001,         /*  3  turn a, 1   keep the way back in a:1 */
+                0x2101,         /*  4  get b:1     the 21        */
+                0x3101,         /*  5  add b:1     now 42        */
+                0x010f,         /*  6  turn b, -1                */
+                0x210f,         /*  7  get b:15    put 42        */
+                0x0101,         /*  8  turn b, 1   into b:1      */
+                0x000f,         /*  9  turn a, -1  the way back returns to x */
+                0xc000          /* 10  ret                       */
+        };
+        struct Machine m = {0};
+        int steps = 0;
+
+        while (m.next_instruction != 2) {
+                step(&m, program);
+                steps++;
+                assert(steps < 100); 
+	}
+
+        assert(read_cell(&m.rings[RINGA], 0) == 42);
+        printf("call: ok\n");
 }

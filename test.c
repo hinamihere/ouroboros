@@ -29,7 +29,7 @@ void test_step(void){
 	int i;
 
 	for (i = 0; i < 4; i++)
-		step(&m, program);
+		step(&m, program, sizeof(program) / sizeof(program[0]));
 
 	assert(read_cell(&m.rings[RINGA], 0) == 8);
 }
@@ -43,7 +43,7 @@ uint16_t calc(int opcode, uint16_t x, uint16_t value){
 	write_crossing(&m, x);
 
 	program[0] = (opcode << 12) | 1;        /* opcode a:1 */
-	step(&m, program);
+	step(&m, program, sizeof(program) / sizeof(program[0]));
 	return read_cell(&m.rings[RINGA], 0);
 }
 
@@ -88,7 +88,7 @@ void test_call(void){
         int steps = 0;
 
         while (m.next_instruction != 2) {
-                step(&m, program);
+                step(&m, program, sizeof(program) / sizeof(program[0]));
                 steps++;
                 assert(steps < 100); 
 	}

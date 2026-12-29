@@ -24,18 +24,31 @@ void turn(struct Machine* machine, int ring, int steps){
 	assert(read_cell(&machine->rings[RINGA], 0) == read_cell(&machine->rings[RINGB], 0));
 }
 
-int step(struct Machine* m, const uint16_t* program){
-	uint16_t word = program[m->next_instruction++];
+int step(struct Machine* m, const uint16_t* program, uint32_t length){
+	int opcode, ring, distance, number;
+	uint16_t word, x, place, value = 0;
 
-	int opcode   = word >> 12;
-	int ring     = (word >> 8) & 15;
-	int distance = word & 15;
-	uint16_t x   = read_cell(&m->rings[RINGA], 0);
-	uint16_t value = read_cell(&m->rings[ring & 1], distance);
+	if (m->next_instruction >= length)
+		return STOP;
+	word = program[m->next_instruction++];
 
-	int number = word & 0xfff;
-	if (number > 2047){
+	opcode   = word >> 12;
+	ring     = (word >> 8) & 15;
+	distance = word & 15;
+	number   = word & 0xfff;
+	x        = read_cell(&m->rings[RINGA], 0);
+	place    = x + number;          /* for load, before number can go negative */
+
+	if (number > 2047)
 		number -= 4096;
+
+	if (opcode == 0 || (opcode >= 2 && opcode <= 8)) {
+		if (ring == 15 && opcode != 0)
+			value = word & 255;                             /* add 1   */
+		else if (ring < RINGS)
+			value = read_cell(&m->rings[ring], distance);   /* add a:1 */
+		else
+			return STOP;                                    /* no such ring */
 	}
 
 	switch (opcode) {
@@ -61,6 +74,7 @@ int step(struct Machine* m, const uint16_t* program){
 				 break;
 		case 13: turn(m, RINGB, 1); return SENT;        /* send */
 		case 14: return WAITING;                        /* wait */
+		case 15: write_crossing(m, place < length ? program[place] : 0); break;
 		default: return STOP;                           /* not an instruction yet */
 
 	}
@@ -68,6 +82,6 @@ int step(struct Machine* m, const uint16_t* program){
 }
 
 void receive(struct Machine* m, uint16_t message){
-        turn(m, RINGA, 1);
-        write_crossing(m, message);
+	turn(m, RINGA, 1);
+	write_crossing(m, message);
 }

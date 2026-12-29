@@ -1,6 +1,9 @@
 #include <assert.h>
 #include "vm.h"
 
+
+//TODO:fix step, currently it could run a code like 0x0601 that would try to turn ring 6 but there is no such thing 
+
 uint16_t read_cell(struct Ring* ring, uint8_t distance){
 	return ring->cells[(ring->crossing_cell_pos + distance) & (CELLS - 1)];
 }
@@ -28,9 +31,15 @@ void step(struct Machine* m, const uint16_t* program){
 	int distance = word & 15;
 	uint16_t x   = read_cell(&m->rings[RINGA], 0);
 	uint16_t value = read_cell(&m->rings[ring & 1], distance);
+	
+	int number = word & 0xfff;
+	if (number > 2047){
+		number -= 4096;
+	}
+
 	switch (opcode) {
 		case 0: turn(m, ring, distance); break;
-		case 1: write_crossing(m, word & 0xfff); break;
+		case 1: write_crossing(m, number); break;
 		case 2: write_crossing(m, value); break;                               /* get */
 		case 3: write_crossing(m, x + value); break;                           /* add */
 		case 4: write_crossing(m, x - value); break;                           /* sub */
@@ -38,5 +47,7 @@ void step(struct Machine* m, const uint16_t* program){
 		case 6: write_crossing(m, value ? x / value : 0); break;               /* div */
 		case 7: write_crossing(m, x & value); break;                           /* and */
 		case 8: write_crossing(m, (int16_t)x < (int16_t)value); break;         /* lt  */
+		case 9: m->next_instruction += number; break;			       /* jmp */
+		case 10: if (x) m->next_instruction += number; break;		       /* jnz */
 	}
 }

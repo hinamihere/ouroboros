@@ -19,3 +19,19 @@ void turn(struct Machine* machine, int ring, int steps){
 
         assert(read_cell(&machine->rings[RINGA], 0) == read_cell(&machine->rings[RINGB], 0));
 }
+
+void step(struct Machine* m, const uint16_t* program){
+        uint16_t word = program[m->next_instruction++];
+
+        int opcode   = word >> 12;
+        int ring     = (word >> 8) & 15;
+        int distance = word & 15;
+        uint16_t x   = read_cell(&m->rings[RINGA], 0);
+
+        switch (opcode) {
+        case 0: turn(m, ring, distance); break;
+        case 1: write_crossing(m, word & 0xfff); break;
+        case 2: write_crossing(m, read_cell(&m->rings[ring], distance)); break;
+        case 3: write_crossing(m, x + read_cell(&m->rings[ring], distance)); break;
+        }
+}

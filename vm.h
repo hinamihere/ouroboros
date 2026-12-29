@@ -24,4 +24,4 @@ void turn(struct Machine* machine, int ring, int steps);
 void step(struct Machine* machine, const uint16_t* program);
 
 
-#endif VM_H
+#endif 
